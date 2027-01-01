@@ -254,3 +254,36 @@ export const HOLIDAY_REGIONS = [
 export function regionById(id) {
   return HOLIDAY_REGIONS.find((region) => region.id === id) || HOLIDAY_REGIONS[0];
 }
+
+function samePresetSchedule(rule, presetRule) {
+  if (!rule || !presetRule || rule.kind !== presetRule.kind) return false;
+  if (rule.kind === 'day') {
+    const dayRule = rule.dayRule === 'nth' ? 'nth' : 'fixed';
+    const presetDayRule = presetRule.dayRule === 'nth' ? 'nth' : 'fixed';
+    if (dayRule !== presetDayRule || Number(rule.month) !== Number(presetRule.month)) return false;
+    if (dayRule === 'nth') {
+      return Number(rule.weekday) === Number(presetRule.weekday) && Number(rule.nth) === Number(presetRule.nth);
+    }
+    return Number(rule.day) === Number(presetRule.day);
+  }
+  if (rule.kind === 'range') {
+    return Number(rule.fromMonth) === Number(presetRule.fromMonth)
+      && Number(rule.fromDay) === Number(presetRule.fromDay)
+      && Number(rule.toMonth) === Number(presetRule.toMonth)
+      && Number(rule.toDay) === Number(presetRule.toDay);
+  }
+  return rule.start === presetRule.start && rule.end === presetRule.end;
+}
+
+/**
+ * True when this starter rule is already represented. Names alone are not
+ * enough: US and Australian Father's Day share a label but fall on different
+ * Sundays, and both should be addable.
+ */
+export function presetAlreadyInPlan(holidays, item) {
+  const name = String(item?.name || '').trim().toLowerCase();
+  if (!name || !item?.rule) return false;
+  return (Array.isArray(holidays) ? holidays : []).some((rule) => (
+    String(rule?.name || '').trim().toLowerCase() === name && samePresetSchedule(rule, item.rule)
+  ));
+}

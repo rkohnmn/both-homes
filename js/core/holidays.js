@@ -7,6 +7,7 @@
 
 import {
   addDays,
+  daysInMonth,
   diffDays,
   isoDate,
   isISODate,
@@ -64,6 +65,24 @@ export function dayRuleRange(rule, year) {
   return { start: anchor, end: addDays(anchor, clampSpan(rule.spanDays) - 1), year };
 }
 
+/**
+ * Resolve a yearly month/day in a concrete year. 29 February clamps to
+ * 28 February in non-leap years so a stretch such as 29 Feb – 2 Mar still
+ * covers 1–2 March instead of disappearing.
+ */
+function yearlyMonthDay(year, month, day) {
+  const monthNumber = Number(month);
+  const dayNumber = Number(day);
+  if (!Number.isInteger(monthNumber) || monthNumber < 1 || monthNumber > 12) return null;
+  if (!Number.isInteger(dayNumber) || dayNumber < 1 || dayNumber > 31) return null;
+  const exact = isoDate(year, monthNumber, dayNumber);
+  const exactParts = parts(exact);
+  if (exactParts && exactParts.month === monthNumber && exactParts.day === dayNumber) return exact;
+  const last = daysInMonth(year, monthNumber);
+  if (dayNumber <= last) return null;
+  return isoDate(year, monthNumber, last);
+}
+
 /** Inclusive start/end of a range rule starting in the given year. */
 export function rangeRuleRange(rule, year) {
   if (rule.kind === 'dates') {
@@ -75,14 +94,13 @@ export function rangeRuleRange(rule, year) {
   const fromDay = Number(rule.fromDay);
   const toMonth = Number(rule.toMonth);
   const toDay = Number(rule.toDay);
-  const start = isoDate(year, fromMonth, fromDay);
-  const p1 = parts(start);
-  if (!p1 || p1.month !== fromMonth || p1.day !== fromDay) return null;
+  const start = yearlyMonthDay(year, fromMonth, fromDay);
+  if (!start) return null;
   let endYear = year;
   if (toMonth < fromMonth || (toMonth === fromMonth && toDay < fromDay)) endYear = year + 1;
-  const end = isoDate(endYear, toMonth, toDay);
-  const p2 = parts(end);
-  if (!p2 || p2.month !== toMonth || p2.day !== toDay) return null;
+  const end = yearlyMonthDay(endYear, toMonth, toDay);
+  if (!end) return null;
+  if (diffDays(start, end) < 0) return null;
   return { start, end, year };
 }
 
@@ -172,6 +190,7 @@ export function occurrencesInRange(rule, start, end) {
     if (!out.some((o) => o.key === key)) out.push({ ...occurrence, key });
   };
   if (rule.kind === 'dates') {
+    if (!isISODate(rule.start) || !isISODate(rule.end)) return [];
     push(rangeRuleRange(rule, parts(rule.start).year));
   } else {
     for (let y = firstYear; y <= lastYear; y += 1) {

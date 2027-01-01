@@ -163,6 +163,33 @@ test('rule descriptions are human readable', () => {
   assert.match(describeRule({ ...summer, split: 'weeks' }), /alternating weeks/);
 });
 
+test('yearly ranges that use 29 February still cover March in non-leap years', () => {
+  const leapStretch = {
+    id: 'h_leap',
+    name: 'Leap stretch',
+    kind: 'range',
+    fromMonth: 2,
+    fromDay: 29,
+    toMonth: 3,
+    toDay: 2,
+    split: 'whole',
+    assignment: 'a',
+    alternateStart: 'a',
+  };
+  assert.equal(matchRule(leapStretch, '2024-02-29').occurrence.start, '2024-02-29');
+  assert.equal(matchRule(leapStretch, '2024-03-02').owner, 'a');
+  const nonLeap = matchRule(leapStretch, '2025-03-01');
+  assert.ok(nonLeap, 'March nights must still resolve when 29 February does not exist');
+  assert.equal(nonLeap.occurrence.start, '2025-02-28');
+  assert.equal(nonLeap.occurrence.end, '2025-03-02');
+  assert.equal(matchRule(leapStretch, '2025-02-28').owner, 'a');
+  assert.equal(matchRule(leapStretch, '2025-03-03'), null);
+});
+
+test('occurrencesInRange ignores specific-date rules with invalid bounds', () => {
+  assert.deepEqual(occurrencesInRange({ kind: 'dates', id: 'bad', start: '', end: '' }, '2026-01-01', '2026-12-31'), []);
+});
+
 test('validation rejects impossible dates and missing names', () => {
   assert.equal(validateRule(thanksgiving).ok, true);
   assert.equal(validateRule({ ...christmas, name: '' }).ok, false);

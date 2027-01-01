@@ -61,6 +61,10 @@ Initial public release.
 
 ## Unreleased
 
+- Display dates and handoff times now stay on the civil calendar in every timezone.
+- Editing a whole-stretch holiday no longer changes its split to halves.
+- Yearly ranges that start or end on 29 February still apply in non-leap years.
+- Starter holidays with the same name but different dates, such as US and Australian Father’s Day, can both be added.
 - Easter/computus support and additional regional holiday packs.
 - Optional hour-based timeshare estimates.
 - Multi-year view and a school-year planning mode.

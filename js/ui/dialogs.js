@@ -5,7 +5,7 @@ import { WEEKDAY_NAMES, MONTH_NAMES, makeId, validateRule } from '../core/holida
 import { buildShareUrl } from '../core/share.js';
 import { groupOverrides, resolveDay } from '../core/schedule.js';
 import { formatDateLong } from '../core/format.js';
-import { HOLIDAY_REGIONS, regionById } from '../data/holiday-presets.js';
+import { HOLIDAY_REGIONS, presetAlreadyInPlan, regionById } from '../data/holiday-presets.js';
 import { $, $$, clear, el, formatBytes } from './dom.js';
 import { renderExportRows, ownerName } from './panels.js';
 import { toast } from './toast.js';
@@ -14,6 +14,11 @@ let api = null;
 const refs = {};
 let activeDay = '';
 let editingHoliday = null;
+
+/** Keep an existing split when editing; default new stretches to halves. */
+export function holidaySplitSelectValue(rule) {
+  return rule && ['whole', 'halves', 'weeks'].includes(rule.split) ? rule.split : 'halves';
+}
 
 function closeDialog(dialog) {
   if (dialog?.open) dialog.close();
@@ -139,7 +144,7 @@ export function openHolidayDialog(rule = null) {
   refs.datesEnd.value = rule?.end || addDays(api.today, 7);
   refs.holidayAssignment.value = rule?.assignment || 'alternate';
   refs.holidayAlternateStart.value = rule?.alternateStart || 'a';
-  refs.holidaySplit.value = rule?.split && rule.split !== 'whole' ? rule.split : 'halves';
+  refs.holidaySplit.value = holidaySplitSelectValue(rule);
   refs.holidayDelete.hidden = !rule;
   refs.holidayError.hidden = true;
   updateHolidayVisibility();
@@ -188,7 +193,7 @@ function renderPresetList() {
   const region = regionById(refs.presetRegion.value);
   clear(refs.presetList);
   for (const item of region.items) {
-    const already = plan.holidays.some((rule) => rule.name.toLowerCase() === item.name.toLowerCase());
+    const already = presetAlreadyInPlan(plan.holidays, item);
     const checkbox = el('input', {
       type: 'checkbox',
       value: item.key,

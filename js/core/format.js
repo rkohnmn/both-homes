@@ -36,59 +36,58 @@ function civilDate(iso) {
   return new Date(Date.UTC(p.year, p.month - 1, p.day, 12));
 }
 
-export function formatMonthYear(iso, locale) {
+/** Format a UTC-backed civil instant without applying the runtime timezone. */
+function formatUtc(date, locale, options) {
+  return new Intl.DateTimeFormat(localeOr(locale), { ...options, timeZone: 'UTC' }).format(date);
+}
+
+function formatCivil(iso, locale, options) {
   const date = civilDate(iso);
   if (!date) return '';
-  return new Intl.DateTimeFormat(localeOr(locale), { month: 'long', year: 'numeric' }).format(date);
+  return formatUtc(date, locale, options);
+}
+
+export function formatMonthYear(iso, locale) {
+  return formatCivil(iso, locale, { month: 'long', year: 'numeric' });
 }
 
 export function formatMonthShort(iso, locale) {
-  const date = civilDate(iso);
-  if (!date) return '';
-  return new Intl.DateTimeFormat(localeOr(locale), { month: 'short' }).format(date);
+  return formatCivil(iso, locale, { month: 'short' });
 }
 
 export function formatDateLong(iso, locale) {
-  const date = civilDate(iso);
-  if (!date) return '';
-  return new Intl.DateTimeFormat(localeOr(locale), {
+  return formatCivil(iso, locale, {
     weekday: 'long',
     month: 'long',
     day: 'numeric',
     year: 'numeric',
-  }).format(date);
+  });
 }
 
 export function formatDateMedium(iso, locale) {
-  const date = civilDate(iso);
-  if (!date) return '';
-  return new Intl.DateTimeFormat(localeOr(locale), {
+  return formatCivil(iso, locale, {
     month: 'short',
     day: 'numeric',
     year: 'numeric',
-  }).format(date);
+  });
 }
 
 export function formatDateShort(iso, locale) {
-  const date = civilDate(iso);
-  if (!date) return '';
-  return new Intl.DateTimeFormat(localeOr(locale), { month: 'short', day: 'numeric' }).format(date);
+  return formatCivil(iso, locale, { month: 'short', day: 'numeric' });
 }
 
 export function formatWeekday(iso, locale, style = 'long') {
-  const date = civilDate(iso);
-  if (!date) return '';
-  return new Intl.DateTimeFormat(localeOr(locale), { weekday: style }).format(date);
+  return formatCivil(iso, locale, { weekday: style });
 }
 
 export function formatTime(value, locale) {
   if (typeof value !== 'string' || !/^\d{2}:\d{2}$/.test(value)) return '';
   const [h, m] = value.split(':').map(Number);
   const date = new Date(Date.UTC(2000, 0, 1, h, m));
-  return new Intl.DateTimeFormat(localeOr(locale), {
+  return formatUtc(date, locale, {
     hour: 'numeric',
     minute: m === 0 ? undefined : '2-digit',
-  }).format(date);
+  });
 }
 
 /**
@@ -101,11 +100,10 @@ export function formatRange(start, end, locale) {
   const a = parts(start);
   const b = parts(end);
   if (!a || !b) return '';
-  const loc = localeOr(locale);
-  const monthDay = (iso) => new Intl.DateTimeFormat(loc, { month: 'short', day: 'numeric' }).format(civilDate(iso));
-  const monthDayYear = (iso) => new Intl.DateTimeFormat(loc, { month: 'short', day: 'numeric', year: 'numeric' }).format(civilDate(iso));
+  const monthDay = (iso) => formatCivil(iso, locale, { month: 'short', day: 'numeric' });
+  const monthDayYear = (iso) => formatCivil(iso, locale, { month: 'short', day: 'numeric', year: 'numeric' });
   if (a.year === b.year && a.month === b.month) {
-    const tail = new Intl.DateTimeFormat(loc, { year: 'numeric' }).format(civilDate(end));
+    const tail = formatCivil(end, locale, { year: 'numeric' });
     return `${monthDay(start)}–${b.day}, ${tail}`;
   }
   if (a.year === b.year) return `${monthDay(start)} – ${monthDay(end)}, ${a.year}`;

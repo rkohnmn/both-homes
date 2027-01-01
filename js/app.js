@@ -12,7 +12,7 @@ import { planFromHash } from './core/share.js';
 import { CUSTOM_ID, cycleFromPreset, presetById, resizeCycle } from './core/patterns.js';
 import { makeId } from './core/holidays.js';
 import { buildPlanCalendar } from './core/ics.js';
-import { regionById } from './data/holiday-presets.js';
+import { presetAlreadyInPlan, regionById } from './data/holiday-presets.js';
 import {
   detectWeekStart,
   formatDateMedium,
@@ -339,7 +339,7 @@ function addPresets(regionId, keys) {
   const region = regionById(regionId);
   const items = region.items.filter((item) => keys.includes(item.key));
   const additions = items
-    .filter((item) => !plan.holidays.some((rule) => rule.name.toLowerCase() === item.name.toLowerCase()))
+    .filter((item) => !presetAlreadyInPlan(plan.holidays, item))
     .map((item) => ({ id: makeId('h'), name: item.name, ...clone(item.rule) }));
   if (!additions.length) {
     toast('Those holidays are already in this plan.');
