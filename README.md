@@ -103,7 +103,7 @@ python3 -m http.server 4173
 Run the checks:
 
 ```bash
-npm test       # 62 logic tests, Node's built-in test runner
+npm test       # 72 logic tests, Node's built-in test runner
 npm run check  # assets, subpath safety, duplicate ids, SEO metadata and JSON-LD
 ```
 
@@ -275,7 +275,7 @@ To test a subpath locally, put `_site` inside a parent directory as `both-homes/
 
 ## Testing and quality
 
-`npm test` runs **62** dependency-free tests covering:
+`npm test` runs **72** dependency-free tests covering:
 
 - civil-date arithmetic, month grids, leap years and ISO validation;
 - all rotation presets, custom cycles, cycle labels and resize/swap behavior;
